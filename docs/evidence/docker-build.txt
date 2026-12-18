@@ -1,0 +1,13 @@
+Docker build check (sandbox, 2026-12-18) - RESULT: NOT VERIFIED HERE
+
+Command: docker build ./api ./web ./analytics-py
+All three builds stopped at the OS/package download step because the sandbox network
+blocks the package mirrors (not a Dockerfile error):
+
+api / web:  RUN apk add --no-cache tini wget
+  WARNING: fetching https://cdn.alpinelinux.org/v3.25/main/x86_64/APKINDEX.tar.gz: HTTP 403: Forbidden
+  [agent-proxy] cdn.alpinelinux.org:443 - connect_rejected (host not allowed in this sandbox)
+analytics-py: RUN pip install ... -> exit code 1 (no network inside the build container)
+
+The Dockerfiles are unchanged from the base template. The GitHub Actions "docker build"
+job runs them with normal internet; check its result on the Actions tab after the first push.

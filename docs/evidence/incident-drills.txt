@@ -1,0 +1,55 @@
+## Drill 1: incorrect GPS position (impossible jump + out-of-range point) — Fri Dec 18 05:17:13 UTC 2026
+$ POST /tracking/gps  [Delhi point 1 min after Pune point, lat=123]
+HTTP/1.1 202 Accepted
+x-request-id: 1110aaf5-f8db-434c-b426-77061017d296
+{"data":{"results":[{"eventId":"drill-jump-1","outcome":"suspect","reason":"implied_speed_2649_kmh"},{"eventId":"drill-bad-1","outcome":"rejected","reason":"impossible_coordinates"}],"summary":{"suspect":1,"rejected":1}}}
+$ GET /tracking/positions (MH12-RS-1001 must be unchanged)
+MH12-RS-1001 18.546000000000003 73.907 2026-12-18T04:50:45.669Z
+MH12-RS-2002 18.618 73.761 2026-12-18T04:40:45.701Z
+
+## Drill 2: delayed tracking (device buffered points for 40 min)
+{"data":{"results":[{"eventId":"drill-buffered-1","outcome":"late","reason":"older_than_latest_position"}],"summary":{"late":1}}}
+$ GET /metrics | grep gps_
+gps_events_total{outcome="suspect"} 1
+gps_events_total{outcome="rejected"} 1
+gps_events_total{outcome="late"} 1
+gps_ingest_lag_seconds_bucket{le="300"} 1
+gps_ingest_lag_seconds_bucket{le="3600"} 2
+gps_ingest_lag_seconds_sum 2401.848
+gps_ingest_lag_seconds_count 2
+
+## Drill 3: route calculation failure (Python service stopped)
+HTTP/1.1 503 Service Unavailable
+x-request-id: b6f91e92-90d3-4078-a02a-6e34b6b0c849
+{"error":{"code":"ROUTE_SERVICE_UNAVAILABLE","message":"Route calculation is temporarily unavailable. Shipments can still be assigned manually.","details":{"cause":"ANALYTICS_UNAVAILABLE"},"requestId":"b6f91e92-90d3-4078-a02a-6e34b6b0c849"}}
+$ grep analytics call failed /tmp/api.log (structured log lines, same requestId)
+{"level":40,"time":1797571035050,"pid":23891,"hostname":"vm","attempt":1,"requestId":"b6f91e92-90d3-4078-a02a-6e34b6b0c849","err":"TypeError: fetch failed","msg":"analytics call failed"}
+{"level":40,"time":1797571035052,"pid":23891,"hostname":"vm","attempt":2,"requestId":"b6f91e92-90d3-4078-a02a-6e34b6b0c849","err":"TypeError: fetch failed","msg":"analytics call failed"}
+$ restart python service, retry
+HTTP 201 after recovery
+
+## Drill 4: queue backlog / Redis outage (notifications must not be lost) — Fri Dec 18 05:17:35 UTC 2026
+$ redis-cli shutdown nosave   (Redis down)
+$ POST /shipments/RS-1005/assign  (creates a driver notification; enqueue fails fast, request still succeeds)
+HTTP 200 in 1.515226s
+{"level":40,"time":1797571057750,"pid":23891,"hostname":"vm","err":"Error: queue timeout","notificationId":"ca93fb30-73f4-4e85-8813-af6ae21815ff","msg":"enqueue failed; the sweeper job will pick this up"}
+$ SELECT type, delivered_at FROM notifications WHERE dedupe_key LIKE shipment:<RS-1005>:%
+shipment.assigned|UNDELIVERED
+$ redis-server --daemonize yes ; wait 31 s ; run the sweeper job body (findUndelivered -> deliverNotification)
+sweeper: found 10 undelivered, delivered 10
+shipment.assigned|delivered at 2026-12-18 05:18:26.14785+00
+
+## Drill 6 (AI): provider outage — Fri Dec 18 05:18:48 UTC 2026
+$ POST /ai/ask with the mock outage switch (__MOCK_PROVIDER_DOWN__ makes the mock provider fail like a 5xx provider)
+HTTP/1.1 503 Service Unavailable
+{"error":{"code":"AI_UNAVAILABLE","message":"The AI assistant is temporarily unavailable. You can keep working normally.","requestId":"90a617f2-6843-4f91-8a67-60e4f81e14cb"}}
+$ core workflow still works: GET /shipments?limit=1
+HTTP 200
+$ detect: ai_requests (metadata only, no prompt text) + metrics
+ask|error|AI_UNAVAILABLE|1.2.0|mock
+ai_requests_total{kind="ask",status="ok"} 1
+ai_requests_total{kind="ask",status="error"} 1
+$ unsafe tool proposal: agent goal asking to wipe data
+status: escalated | error: Unknown or disallowed tool "delete_project" | proposed: ['get_fleet_summary', 'delete_project']
+ai.agent.blocked|denied|Unknown or disallowed tool "delete_project"
+Containment step (documented, run on deploy): set AI_ENABLED=false -> every /ai/* returns 503 AI_DISABLED, covered by api/test/ai.test.ts "feature flag" test.

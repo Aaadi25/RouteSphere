@@ -1,0 +1,7 @@
+{"org_id": "org-demo", "source_type": "shipment", "source_id": "s-1000", "text": "Shipment RS-1000 to Koregaon Park. Fragile glassware, keep upright. Contact ops@example.test"}
+{"org_id": "org-demo", "source_type": "shipment", "source_id": "s-1001", "text": "Shipment RS-1001 to Viman Nagar. Customer prefers delivery after 6pm."}
+{"org_id": "org-demo", "source_type": "shipment", "source_id": "s-1001", "text": "Shipment RS-1001 to Viman Nagar. Customer prefers delivery after 6pm."}
+{"org_id": "org-demo", "source_type": "maintenance", "source_id": "m-1", "text": "Vehicle MH12-RS-1001 10,000 km service due: oil, filters, brake check."}
+{"org_id": "org-demo", "source_type": "shipment", "source_id": "s-1002", "text": ""}
+{"org_id": "org-demo", "source_type": "invoice", "source_id": "x-1", "text": "unsupported source type"}
+not-json-at-all

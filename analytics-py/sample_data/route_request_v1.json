@@ -1,0 +1,13 @@
+{
+  "depot": {"lat": 18.5089, "lng": 73.9260},
+  "start_at": "2027-01-02T08:00:00Z",
+  "vehicle_capacity_kg": 800,
+  "avg_speed_kmh": 35,
+  "service_min": 5,
+  "stops": [
+    {"id": "RS-1000", "lat": 18.5362, "lng": 73.8930, "demand_kg": 20, "window_end": "2027-01-02T12:00:00Z"},
+    {"id": "RS-1001", "lat": 18.5679, "lng": 73.9143, "demand_kg": 35},
+    {"id": "RS-1002", "lat": 18.5074, "lng": 73.8077, "demand_kg": 50, "window_start": "2027-01-02T10:00:00Z", "window_end": "2027-01-02T13:00:00Z"},
+    {"id": "RS-1003", "lat": 18.5590, "lng": 73.7868, "demand_kg": 900}
+  ]
+}

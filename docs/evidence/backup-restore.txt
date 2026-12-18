@@ -1,0 +1,12 @@
+## Backup + restore verification (local Postgres 16, demo data) — Fri Dec 18 05:19:02 UTC 2026
+$ SOURCE_URL=.../rs_dev VERIFY_URL=.../rs_restore_check ./infra/backup-url.sh
+backup ok: backups/routesphere-20261218T051902Z.dump (132K) sha256=26ccf1e6be1ba408
+organizations source=8 restored=8
+users source=8 restored=8
+shipments source=8 restored=8
+shipment_events source=25 restored=25
+gps_events source=21 restored=21
+vehicles source=3 restored=3
+maintenance_records source=2 restored=2
+audit_logs source=61 restored=61
+restore verification finished 2026-12-18T05:19:03Z

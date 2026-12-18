@@ -1,0 +1,197 @@
+{
+    "data": [
+        {
+            "name": "search_tasks",
+            "description": "Find tasks by words in the title (read-only).",
+            "access": "read",
+            "requiredPermission": "task:read",
+            "requiresApproval": false,
+            "inputSchema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                    "query": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                    },
+                    "limit": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 20
+                    }
+                },
+                "required": [
+                    "query"
+                ],
+                "additionalProperties": false
+            }
+        },
+        {
+            "name": "get_project_summary",
+            "description": "Task counts per status for one project (read-only).",
+            "access": "read",
+            "requiredPermission": "project:read",
+            "requiresApproval": false,
+            "inputSchema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                    "projectId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
+                },
+                "required": [
+                    "projectId"
+                ],
+                "additionalProperties": false
+            }
+        },
+        {
+            "name": "create_task",
+            "description": "Create a task in a project (WRITE: requires human approval).",
+            "access": "write",
+            "requiredPermission": "task:create",
+            "requiresApproval": true,
+            "inputSchema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                    "projectId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 300
+                    },
+                    "priority": {
+                        "type": "string",
+                        "enum": [
+                            "low",
+                            "medium",
+                            "high",
+                            "urgent"
+                        ]
+                    },
+                    "dueDate": {
+                        "type": "string",
+                        "format": "date",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    }
+                },
+                "required": [
+                    "projectId",
+                    "title"
+                ],
+                "additionalProperties": false
+            }
+        },
+        {
+            "name": "search_shipments",
+            "description": "Find shipments by reference or status, respecting the caller's row scope (read-only).",
+            "access": "read",
+            "requiredPermission": "shipment:read",
+            "requiresApproval": false,
+            "inputSchema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                    "query": {
+                        "type": "string",
+                        "maxLength": 40
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "created",
+                            "assigned",
+                            "picked_up",
+                            "in_transit",
+                            "out_for_delivery",
+                            "delivered",
+                            "failed",
+                            "returned",
+                            "cancelled"
+                        ]
+                    },
+                    "delayedOnly": {
+                        "type": "boolean"
+                    },
+                    "limit": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 20
+                    }
+                },
+                "additionalProperties": false
+            }
+        },
+        {
+            "name": "get_fleet_summary",
+            "description": "Vehicle counts by status, delayed shipments and maintenance due in 7 days (read-only).",
+            "access": "read",
+            "requiredPermission": "fleet:read",
+            "requiresApproval": false,
+            "inputSchema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+            }
+        },
+        {
+            "name": "create_maintenance",
+            "description": "Schedule a maintenance record for a vehicle (WRITE: requires human approval; idempotent per run step).",
+            "access": "write",
+            "requiredPermission": "maintenance:write",
+            "requiresApproval": true,
+            "inputSchema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                    "vehicleId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "kind": {
+                        "type": "string",
+                        "enum": [
+                            "service",
+                            "repair",
+                            "inspection",
+                            "tyres"
+                        ]
+                    },
+                    "description": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 500
+                    },
+                    "dueDate": {
+                        "type": "string",
+                        "format": "date",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    "idempotencyKey": {
+                        "type": "string",
+                        "minLength": 8,
+                        "maxLength": 80
+                    }
+                },
+                "required": [
+                    "vehicleId",
+                    "kind",
+                    "description",
+                    "dueDate"
+                ],
+                "additionalProperties": false
+            }
+        }
+    ]
+}
